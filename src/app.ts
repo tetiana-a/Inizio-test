@@ -20,6 +20,13 @@ export interface AppOptions {
   redirectFetch?: FetchFn;
 }
 
+/**
+ * CSP pro stránku i API. Inline skript v index.html je povolen hashem (při jeho změně hash přepočítat);
+ * obrázky https: kvůli faviconám výsledků, media https: kvůli streamům rádia.
+ * Stejná hodnota je ve vercel.json (na Vercelu statické soubory neobsluhuje Express) – hlídá to test.
+ */
+export const CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'sha256-flXoL43FvMxaxh7AHEKhQbjGeDFSaIMmC0Oymh54CJ0='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; media-src https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+
 export function createApp(options: AppOptions): Express {
   const { provider, locale, cacheTtlMs = 10 * 60_000, rateLimitPerIp = 60, now = () => new Date() } = options;
   const cache = new TtlCache<SearchResponse>(cacheTtlMs);
@@ -33,6 +40,8 @@ export function createApp(options: AppOptions): Express {
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
       "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     });
     next();
   });
